@@ -92,3 +92,70 @@ class TestRequired:
         page = app.post("/answers", data={}, headers=auth(user))
 
         assert "Missing value" not in page.body
+
+
+class TestOptions:
+
+    @pytest.mark.parametrize("sent,saved", [
+        ("Red", {"Red"}),
+        (["Red", "Dark Red"], {"Red", "Dark Red"}),
+        (["Red", "", "Blue"], {"Red", "Blue"}),
+    ])
+    @pytest.mark.parametrize("question_type", SELECTS)
+    def test_form(self, app, sysadmin, question_type, sent, saved):
+        add_with_form(app, sysadmin, sent, question_type)
+
+        assert set(options()) == saved
+        assert question().question_type == question_type
+
+    def test_text_question_without_options(self, app, sysadmin):
+        response = add_with_api(app, sysadmin, **{
+            "question-text": "Colour?", "question-type": "text"})
+
+        assert response.status_code == 200
+        assert question().question_text == "Colour?"
+        assert options() == {}
+
+    @pytest.mark.parametrize("sent", [
+        {}, {"question-option": []}, {"question-option": ["", ""]}])
+    @pytest.mark.parametrize("question_type", SELECTS)
+    def test_select_needs_an_option(
+            self, app, sysadmin, question_type, sent):
+        response = add_with_api(app, sysadmin, **{
+            "question-text": "Colour?", "question-type": question_type},
+            **sent)
+
+        assert response.status_code == 409
+        assert "option" in response.json["error"]["message"]
+        assert model.Session.query(Question).count() == 0
+
+    def test_select_needs_an_option_in_the_form(self, app, sysadmin):
+        page = add_with_form(app, sysadmin, "", "select_many")
+
+        assert "at least one option" in page.body
+        assert model.Session.query(Question).count() == 0
+
+    @pytest.mark.parametrize("question_type", SELECTS)
+    def test_old_question_without_options_blocks_nobody(
+            self, app, user, add_question, question_type):
+        add_question(question_type)
+        text = add_question()
+
+        page = app.post("/answers", data={text: "Red"}, headers=auth(user))
+
+        assert "Missing value" not in page.body
+        assert model.Session.query(Answer).one().question_id == text
+
+    @pytest.mark.parametrize("sent,saved", [
+        ("Blue", {"Red", "Blue"}),
+        (["Blue", "", "Green"], {"Red", "Blue", "Green"}),
+        ("", {"Red"}),
+    ])
+    def test_add_on_the_edit_page(
+            self, app, sysadmin, add_question, sent, saved):
+        question_id = add_question("select_many", ["Red"])
+
+        edit(app, sysadmin, question_id, **{
+            options()["Red"]: "Red", "question-option": sent})
+
+        assert set(options()) == saved

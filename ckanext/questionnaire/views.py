@@ -120,9 +120,12 @@ class AnswersView(MethodView):
         )
 
         # Browsers send nothing for a question without a ticked checkbox.
+        # A select question without options can't be answered at all.
         questions = model.Session.query(Question).all()
         for question in ckanext_helpers.check_and_delete_answered(questions):
-            if question.mandatory:
+            if question.mandatory and (
+                    question.question_type == "text"
+                    or QuestionOption.get(question.id)):
                 form_data.setdefault(question.id, "")
 
         try:

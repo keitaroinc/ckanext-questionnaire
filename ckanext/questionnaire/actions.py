@@ -23,21 +23,24 @@ def question_create(context, data):
     if not data.get('question-text'):
         raise ValidationError('Missing value')
 
+    options = ckanext_helpers.option_list(data.get('question-option'))
+    if data.get('question-type') != 'text' and not options:
+        raise ValidationError('A select question needs at least one option')
+
     question.question_text = data.get("question-text")
     question.question_type = data.get("question-type")
     question.mandatory = asbool(data.get('question-required', True))
 
     session.add(question)
-    if not data.get('question-option'):
-        session.commit()
 
-    for option in data.get('question-option'):
+    for option in options:
         question_option = QuestionOption()
         question_option.question_id = question.id
         question_option.answer_text = option
 
         session.add(question_option)
-        session.commit()
+
+    session.commit()
     return
 
 
@@ -113,9 +116,7 @@ def question_update(context, data_dict):
 
             # field to add
             elif key == "question-option":
-                if not isinstance(value, list):
-                    value = [value]
-                for val in value:
+                for val in ckanext_helpers.option_list(value):
                     q_option = QuestionOption()
                     q_option.question_id = question_id
                     q_option.answer_text = val

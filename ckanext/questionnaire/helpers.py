@@ -54,6 +54,16 @@ def get_question_option():
     return dict(name=name, label=label, id=id)
 
 
+def option_list(value):
+    """The options from a form or the API, without empty ones.
+
+    A form with one option sends a string, with several a list.
+    """
+    if not isinstance(value, list):
+        value = [value]
+    return [option for option in value if option]
+
+
 def check_and_delete_answered(q_list):
     answered = Answer.get(g.userobj.id)
     if not answered:
