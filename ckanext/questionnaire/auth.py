@@ -2,8 +2,8 @@ import ckan.plugins.toolkit as toolkit
 
 
 def answer_create(context, data_dict):
-    userobj = context.get('auth_user_obj')
-    if not userobj:
+    # For anonymous API calls auth_user_obj is an object too, without a name.
+    if not context.get('user'):
         raise toolkit.NotAuthorized
     return {'success': True}
 

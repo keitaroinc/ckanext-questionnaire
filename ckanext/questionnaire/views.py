@@ -123,6 +123,9 @@ class AnswersView(MethodView):
             toolkit.get_action("answer_create")(context, form_data)
         except ValidationError as e:
             errors = e.error_dict
+            if errors.get("already_answered"):
+                h.flash_error(errors["message"])
+                return toolkit.redirect_to("questionnaire.answered")
             return self.get([errors.get("message")])
 
         return toolkit.redirect_to("questionnaire.answered")

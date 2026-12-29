@@ -43,6 +43,8 @@ def question_create(context, data):
 
 def answer_create(context, data):
 
+    toolkit.check_access('answer_create', context, data)
+
     session = context.get('session')
     model = context.get('model')
     userobj = context.get('auth_user_obj')
@@ -51,6 +53,15 @@ def answer_create(context, data):
     if errors:
         session.rollback()
         raise ValidationError('Missing value')
+
+    answered = [answer.question_id for answer in Answer.get(userobj.id)]
+    if any(question_id in answered for question_id in data):
+        raise ValidationError({
+            'message': toolkit._(
+                'At least one of these questions is already answered, so '
+                'nothing was saved. You can edit your answers instead.'),
+            'already_answered': True,
+        })
 
     for key, value in data.items():
         answer=Answer()
