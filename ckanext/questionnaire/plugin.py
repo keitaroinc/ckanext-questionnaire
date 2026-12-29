@@ -5,6 +5,7 @@ import ckan.plugins.toolkit as toolkit
 import ckanext.questionnaire.cli as cli
 import ckanext.questionnaire.actions as actions
 import ckanext.questionnaire.auth as auth
+import ckanext.questionnaire.helpers as helpers
 from ckanext.questionnaire.views import questionnaire, custom_login
 
 
@@ -54,7 +55,9 @@ class QuestionnairePlugin(plugins.SingletonPlugin):
     # ITemplateHelpers
 
     def get_helpers(self):
-        return {}
+        return {
+            "questionnaire_selected_options": helpers.selected_options
+        }
 
     # IBlueprint
 

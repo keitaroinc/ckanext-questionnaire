@@ -1,8 +1,10 @@
+import csv
+
 import ckan.model as model
 
 from ckan.common import g
 
-from ckanext.questionnaire.model import Answer, Question
+from ckanext.questionnaire.model import Answer, Question, QuestionOption
 
 
 def get_question_type():
@@ -82,6 +84,25 @@ def has_unanswered_questions(answered):
     if len(all_questions) > len(answered):
         return True
     return False
+
+
+def selected_options(question_id, answer_text):
+    """The chosen options of a "select many" answer, as a list.
+
+    One option is stored as its text, several as a PostgreSQL array:
+    {Red,"Dark Red","Say \\"hi\\""}
+    """
+    if not answer_text:
+        return []
+
+    options = [option.answer_text for option
+               in QuestionOption.get(question_id)]
+    is_array = answer_text.startswith("{") and answer_text.endswith("}")
+    if answer_text in options or not is_array:
+        return [answer_text]
+
+    return next(csv.reader(
+        [answer_text[1:-1]], escapechar="\\", doublequote=False))
 
 
 def is_valid_uuid(value):
