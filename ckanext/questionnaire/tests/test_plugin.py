@@ -1,53 +1,50 @@
+"""The plugin starts, and its tables and models work.
+
+On CKAN 2.12 (SQLAlchemy 2.0) not even the import worked at first.
 """
-Tests for plugin.py.
+import pytest
+import sqlalchemy as sa
 
-Tests are written using the pytest library (https://docs.pytest.org), and you
-should read the testing guidelines in the CKAN docs:
-https://docs.ckan.org/en/2.9/contributing/testing.html
+import ckan.model as model
+import ckan.plugins as plugins
+from ckan.tests import factories
 
-To write tests for your extension you should install the pytest-ckan package:
+from ckanext.questionnaire.cli import questionnaire
+from ckanext.questionnaire.model import Answer, QuestionOption, answer_table
 
-    pip install pytest-ckan
-
-This will allow you to use CKAN specific fixtures on your tests.
-
-For instance, if your test involves database access you can use `clean_db` to
-reset the database:
-
-    import pytest
-
-    from ckan.tests import factories
-
-    @pytest.mark.usefixtures("clean_db")
-    def test_some_action():
-
-        dataset = factories.Dataset()
-
-        # ...
-
-For functional tests that involve requests to the application, you can use the
-`app` fixture:
-
-    from ckan.plugins import toolkit
-
-    def test_some_endpoint(app):
-
-        url = toolkit.url_for('myblueprint.some_endpoint')
-
-        response = app.get(url)
-
-        assert response.status_code == 200
+TABLES = {"question", "question_option", "answer"}
 
 
-To temporary patch the CKAN configuration for the duration of a test you can use:
+def table_names():
+    return set(sa.inspect(model.meta.engine).get_table_names())
 
-    import pytest
 
-    @pytest.mark.ckan_config("ckanext.myext.some_key", "some_value")
-    def test_some_action():
-        pass
-"""
-import ckanext.questionnaire.plugin as plugin
+@pytest.mark.usefixtures("with_plugins")
+def test_plugin_is_loaded():
+    assert plugins.plugin_loaded("questionnaire")
 
-def test_plugin():
-    pass
+
+def test_commands_create_and_delete_only_our_tables(questionnaire_db, cli):
+    model.Session.remove()
+
+    result = cli.invoke(questionnaire, ["delete-db"])
+    assert not result.exception
+    ckan_tables = table_names()
+    assert not TABLES & ckan_tables
+    assert {"user", "package"} <= ckan_tables
+
+    result = cli.invoke(questionnaire, ["init-db"])
+    assert not result.exception
+    assert table_names() == ckan_tables | TABLES
+
+
+def test_options_and_answers_know_their_question(add_question):
+    question_id = add_question("select_one", ["Red"])
+    model.Session.execute(answer_table.insert().values(
+        id="answer-1", question_id=question_id,
+        user_id=factories.User()["id"], answer_text="Red"))
+    model.Session.commit()
+
+    [option] = QuestionOption.get(question_id)
+    assert option.question.id == question_id
+    assert Answer.get_by_id("answer-1").question.id == question_id

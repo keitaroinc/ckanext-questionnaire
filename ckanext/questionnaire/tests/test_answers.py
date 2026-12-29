@@ -52,6 +52,8 @@ class TestAccess:
 
 class TestAnswerTwice:
 
+    # On CKAN 2.12 the cookies are for test.ckan.net, but the message needs them
+    @pytest.mark.ckan_config("SESSION_COOKIE_DOMAIN", None)
     def test_page(self, app, user, add_question):
         question = add_question()
         first = app.post("/answers", data={question: "Red"},

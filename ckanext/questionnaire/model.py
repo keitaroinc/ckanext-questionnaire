@@ -2,13 +2,13 @@ import logging
 import datetime
 
 from sqlalchemy import types, Table, Column, MetaData, ForeignKey
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import registry, relationship
 from sqlalchemy.sql.expression import or_
 
 import ckan.model as model
 
 from ckan.common import g
-from ckan.model.meta import metadata, mapper, Session
+from ckan.model.meta import Session
 from ckan.model.domain_object import DomainObject
 from ckan.model.types import make_uuid
 
@@ -95,9 +95,16 @@ class Answer(DomainObject):
         return query.first()
 
 
-mapper(Question, question_table, properties={})
-mapper(QuestionOption, question_option_table, properties={'question': relationship (Question)})
-mapper(Answer, answer_table, properties={'question': relationship (Question)})
+# SQLAlchemy 2.0 (CKAN 2.12) has no mapper() any more. CKAN 2.10 has no
+# meta.registry, so the extension uses its own one.
+mapper_registry = registry(metadata=metadata)
+
+mapper_registry.map_imperatively(Question, question_table)
+mapper_registry.map_imperatively(
+    QuestionOption, question_option_table,
+    properties={'question': relationship(Question)})
+mapper_registry.map_imperatively(
+    Answer, answer_table, properties={'question': relationship(Question)})
 
 
 def init_tables(self):
