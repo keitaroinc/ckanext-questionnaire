@@ -179,5 +179,9 @@ def answered_question_update(context, data_dict):
     if userobj.id != answered.user_id:
         raise NotAuthorized("Unauthorized to edit question")
 
+    question = Question.get(answered.question_id)
+    if question.mandatory and not updated_answer:
+        raise ValidationError("Missing value")
+
     answered.answer_text = updated_answer
     model.repo.commit()

@@ -12,6 +12,9 @@
 {% endblock %}
 
 {% block primary %}
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
 <form id="question_edit_form" method="post">
     <div class="input_fields_wrap">
         {{ form.input(name="question-text", value=answered.question_text, label="Question text", classes=["control-full"], attrs={"disabled":"disabled"}) }}

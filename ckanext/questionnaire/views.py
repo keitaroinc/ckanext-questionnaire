@@ -119,6 +119,12 @@ class AnswersView(MethodView):
             dict_fns.unflatten(tuplize_dict(parse_params(toolkit.request.form)))
         )
 
+        # Browsers send nothing for a question without a ticked checkbox.
+        questions = model.Session.query(Question).all()
+        for question in ckanext_helpers.check_and_delete_answered(questions):
+            if question.mandatory:
+                form_data.setdefault(question.id, "")
+
         try:
             toolkit.get_action("answer_create")(context, form_data)
         except ValidationError as e:
@@ -272,6 +278,7 @@ def answered_edit(answered_id):
         if answ.get("id") == answered_id:
             break
 
+    error = None
     if request.method == "POST":
         form_data = clean_dict(
             dict_fns.unflatten(tuplize_dict(parse_params(toolkit.request.form)))
@@ -282,15 +289,19 @@ def answered_edit(answered_id):
         if updated_answer != answ.get("answer_text"):
             data_dict.update({"updated_answer": updated_answer})
 
-            toolkit.get_action("answered_question_update")(context, data_dict)
-            return toolkit.redirect_to("questionnaire.answered")
+            try:
+                toolkit.get_action("answered_question_update")(
+                    context, data_dict)
+                return toolkit.redirect_to("questionnaire.answered")
+            except ValidationError as e:
+                error = e.error_dict.get("message")
 
     question_opts = QuestionOption.get(answ.get("question_id"))
     q_opts = [
         {"key": q_opts.answer_text, "value": q_opts.answer_text}
         for q_opts in question_opts
     ]
-    extra_vars = {"answered": answ, "q_opts": q_opts}
+    extra_vars = {"answered": answ, "q_opts": q_opts, "error": error}
     return toolkit.render("answered_edit.html", extra_vars)
 
 
