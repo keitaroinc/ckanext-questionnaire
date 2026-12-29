@@ -30,7 +30,15 @@
             <tr>
                 <td>{{ answ.question_text }}</td>
                 <td>{{ answ.question_type }}</td>
-                <td>{{ answ.answer_text }}</td>
+                <td>
+                {% if answ.question_type == "select_many" %}
+                    {% for option in h.questionnaire_selected_options(answ.question_id, answ.answer_text) %}
+                    {{ option }}<br>
+                    {% endfor %}
+                {% else %}
+                    {{ answ.answer_text or "" }}
+                {% endif %}
+                </td>
                 <td>{{ h.render_datetime(answ.date_answered, with_hours=True) }}</td>
                 <td><a class="btn btn-primary" href="{{ h.url_for('questionnaire.answered_edit', answered_id=answ.id) }}"><i class="fa fa-edit"></a></i></td>
             </tr>

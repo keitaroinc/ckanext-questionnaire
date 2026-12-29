@@ -6,16 +6,13 @@ import ckan.logic as logic
 import ckan.plugins.toolkit as toolkit
 import ckan.lib.navl.dictization_functions as dict_fns
 
-from ckan.common import _, g, request,  current_user, login_user
+from ckan.common import g, request, current_user
 
 import ckanext.questionnaire.helpers as ckanext_helpers
 
 from ckanext.questionnaire.model import Question, QuestionOption, Answer
 from ckanext.questionnaire.answers_blueprint import download_answers
 
-import ckan.lib.authenticator as authenticator
-import ckan.lib.base as base
-from ckan.views.user import next_page_or_default, rotate_token
 from ckan.lib.helpers import helper_functions as h
 
 clean_dict = logic.clean_dict
@@ -119,11 +116,20 @@ class AnswersView(MethodView):
             dict_fns.unflatten(tuplize_dict(parse_params(toolkit.request.form)))
         )
 
+        # Browsers send nothing for a question without a ticked checkbox.
+        for question in ckanext_helpers.open_questions(g.userobj.id):
+            form_data.setdefault(question.id, "")
+
         try:
             toolkit.get_action("answer_create")(context, form_data)
         except ValidationError as e:
             errors = e.error_dict
+            if errors.get("already_answered"):
+                h.flash_error(errors["message"])
+                return toolkit.redirect_to("questionnaire.answered")
             return self.get([errors.get("message")])
+        except NotFound:
+            return toolkit.abort(404, toolkit._("Question not found"))
 
         return toolkit.redirect_to("questionnaire.answered")
 
@@ -146,6 +152,8 @@ class EditQuestionView(MethodView):
         self._prepare()
 
         question = model.Session.query(Question).get(question_id)
+        if not question:
+            return toolkit.abort(404, toolkit._("Question not found"))
         q_options = QuestionOption.get(question_id)
         qrequire = ckanext_helpers.get_question_require()
         extra_vars = {
@@ -166,6 +174,8 @@ class EditQuestionView(MethodView):
 
         try:
             toolkit.get_action("question_update")(context, data_dict)
+        except NotFound:
+            return toolkit.abort(404, toolkit._("Question not found"))
         except:
             # TODO
             pass
@@ -173,47 +183,20 @@ class EditQuestionView(MethodView):
         return toolkit.redirect_to("questionnaire.question_list")
 
 
-def custom_login():
+@questionnaire.after_app_request
+def ask_after_login(response):
+    """Send users with open required questions to the answers page.
 
-    extra_vars: dict[str, Any] = {}
-
-    if current_user.is_authenticated:
-        return base.render("user/logout_first.html", extra_vars)
-
-    if request.method == "POST":
-        username_or_email = request.form.get("login")
-        password = request.form.get("password")
-        _remember = request.form.get("remember")
-
-        identity = {
-            u"login": username_or_email,
-            u"password": password
-        }
-
-        user_obj = authenticator.ckan_authenticator(identity)
-
-        if user_obj:
-            answered = Answer.get(user_obj.id)
-            if user_obj.sysadmin or not ckanext_helpers.has_unanswered_questions(answered):
-                next = request.args.get('next', request.args.get('came_from'))
-            else:
-                next = "/answers"
-            if _remember:
-                from datetime import timedelta
-                duration_time = timedelta(milliseconds=int(_remember))
-                login_user(user_obj, remember=True, duration=duration_time)
-                rotate_token()
-                return next_page_or_default(next)
-            else:
-                login_user(user_obj)
-                rotate_token()
-                return next_page_or_default(next)
-        else:
-            err = _(u"Login failed. Bad username or password.")
-            h.flash_error(err)
-            return base.render("user/login.html", extra_vars)
-
-    return base.render("user/login.html", extra_vars)
+    This runs after the login view, whether it's CKAN's or another plugin's.
+    The path has no language or ckan.root_path in it.
+    """
+    if (request.path == "/user/login" and request.method == "POST"
+            and response.status_code == 302
+            and current_user.is_authenticated
+            and not current_user.sysadmin
+            and ckanext_helpers.open_questions(current_user.id)):
+        response.location = h.url_for("questionnaire.answers")
+    return response
 
 
 def question_list():
@@ -269,6 +252,7 @@ def answered_edit(answered_id):
         if answ.get("id") == answered_id:
             break
 
+    error = None
     if request.method == "POST":
         form_data = clean_dict(
             dict_fns.unflatten(tuplize_dict(parse_params(toolkit.request.form)))
@@ -279,19 +263,37 @@ def answered_edit(answered_id):
         if updated_answer != answ.get("answer_text"):
             data_dict.update({"updated_answer": updated_answer})
 
-            toolkit.get_action("answered_question_update")(context, data_dict)
-            return toolkit.redirect_to("questionnaire.answered")
+            try:
+                toolkit.get_action("answered_question_update")(
+                    context, data_dict)
+                return toolkit.redirect_to("questionnaire.answered")
+            except ValidationError as e:
+                error = e.error_dict.get("message")
 
     question_opts = QuestionOption.get(answ.get("question_id"))
     q_opts = [
         {"key": q_opts.answer_text, "value": q_opts.answer_text}
         for q_opts in question_opts
     ]
-    extra_vars = {"answered": answ, "q_opts": q_opts}
+    extra_vars = {"answered": answ, "q_opts": q_opts, "error": error}
     return toolkit.render("answered_edit.html", extra_vars)
 
 
 def delete(question_id):
+    context = {
+        "model": model,
+        "session": model.Session,
+        "user": g.user,
+        "auth_user_obj": g.userobj,
+    }
+
+    try:
+        toolkit.check_access("question_delete", context, {"id": question_id})
+    except NotAuthorized:
+        return toolkit.abort(404, toolkit._(not_found_message))
+
+    if not Question.get(question_id):
+        return toolkit.abort(404, toolkit._("Question not found"))
 
     if toolkit.request.method == "POST":
         model.Session.query(QuestionOption).filter(

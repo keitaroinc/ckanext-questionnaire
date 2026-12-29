@@ -15,31 +15,38 @@ NotAuthorized = toolkit.NotAuthorized
 
 def question_create(context, data):
 
+    toolkit.check_access('question_create', context, data)
+
     session = context.get('session')
     question = Question()
 
     if not data.get('question-text'):
         raise ValidationError('Missing value')
 
+    options = ckanext_helpers.option_list(data.get('question-option'))
+    if data.get('question-type') != 'text' and not options:
+        raise ValidationError('A select question needs at least one option')
+
     question.question_text = data.get("question-text")
     question.question_type = data.get("question-type")
-    question.mandatory = data.get('question-required')
+    question.mandatory = asbool(data.get('question-required', True))
 
     session.add(question)
-    if not data.get('question-option'):
-        session.commit()
 
-    for option in data.get('question-option'):
+    for option in options:
         question_option = QuestionOption()
         question_option.question_id = question.id
         question_option.answer_text = option
 
         session.add(question_option)
-        session.commit()
+
+    session.commit()
     return
 
 
 def answer_create(context, data):
+
+    toolkit.check_access('answer_create', context, data)
 
     session = context.get('session')
     model = context.get('model')
@@ -49,6 +56,15 @@ def answer_create(context, data):
     if errors:
         session.rollback()
         raise ValidationError('Missing value')
+
+    answered = [answer.question_id for answer in Answer.get(userobj.id)]
+    if any(question_id in answered for question_id in data):
+        raise ValidationError({
+            'message': toolkit._(
+                'At least one of these questions is already answered, so '
+                'nothing was saved. You can edit your answers instead.'),
+            'already_answered': True,
+        })
 
     for key, value in data.items():
         answer=Answer()
@@ -61,6 +77,8 @@ def answer_create(context, data):
 
 
 def question_update(context, data_dict):
+
+    toolkit.check_access('question_edit', context, data_dict)
 
     model = context.get("model")
     session = context.get("session")
@@ -75,7 +93,7 @@ def question_update(context, data_dict):
     if not question:
         raise toolkit.ObjectNotFound('Question Not Found')
 
-    if question_text and question_text not in question.question_text:
+    if question_text and question_text != question.question_text:
         question.question_text = question_text
         for_update = True
 
@@ -91,16 +109,14 @@ def question_update(context, data_dict):
             if ckanext_helpers.is_valid_uuid(key):
                 # field to update
                 q_option = QuestionOption.get_by_id(key)
-                if q_option and value not in q_option.answer_text:
+                if q_option and value and value != q_option.answer_text:
                     q_option.answer_text = value
                     session.add(q_option)
                     for_update = True
 
             # field to add
             elif key == "question-option":
-                if not isinstance(value, list):
-                    value = [value]
-                for val in value:
+                for val in ckanext_helpers.option_list(value):
                     q_option = QuestionOption()
                     q_option.question_id = question_id
                     q_option.answer_text = val
@@ -127,7 +143,13 @@ def answered_question(context, data_dict):
     if not userobj:
         raise NotFound(toolkit._('User not found'))
 
-    answered = Answer.get(answered_id) or Answer.get(userobj.id)
+    if answered_id:
+        answer = Answer.get_by_id(answered_id)
+        if not answer:
+            raise NotFound(toolkit._('Answer not found'))
+        answered = [answer]
+    else:
+        answered = Answer.get(userobj.id)
     if not answered:
         return
 
@@ -157,12 +179,16 @@ def answered_question_update(context, data_dict):
     updated_answer = data_dict.get("updated_answer")
     answered_id = data_dict.get("answered_id")
 
-    answered = Answer.get(answered_id)
-    if isinstance(answered, list):
-        answered = answered[0]
+    answered = Answer.get_by_id(answered_id)
+    if not answered:
+        raise NotFound(toolkit._("Answer not found"))
 
     if userobj.id != answered.user_id:
         raise NotAuthorized("Unauthorized to edit question")
+
+    question = Question.get(answered.question_id)
+    if question.mandatory and not updated_answer:
+        raise ValidationError("Missing value")
 
     answered.answer_text = updated_answer
     model.repo.commit()

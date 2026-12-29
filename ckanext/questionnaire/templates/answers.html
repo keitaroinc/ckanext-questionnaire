@@ -15,6 +15,10 @@
   {% if q_list %}
   <h2>Please answer the following questions</h2>
 
+  {% if error %}
+  <div class="alert alert-danger">{{ error|join(", ") }}</div>
+  {% endif %}
+
   <form id="answers_add_form" method="POST">
 
 {% for question in q_list %}
