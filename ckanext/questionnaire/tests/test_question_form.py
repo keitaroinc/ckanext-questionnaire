@@ -213,3 +213,18 @@ class TestFormButtons:
                 app.get(url, headers=auth(sysadmin)).body, "html.parser")
             button = page.select_one(f"{form} button:not([type=button])")
             assert button.text.strip() == text
+
+
+def test_empty_answer_is_shown_empty(app, user, add_question):
+    question_id = add_question()
+    question().mandatory = False
+    model.Session.commit()
+    app.post("/answers", data={question_id: "Red"}, headers=auth(user))
+    answer = model.Session.query(Answer).one().id
+
+    app.post(f"/answered/{answer}/edit", data={"answered-text": ""},
+             headers=auth(user))
+
+    page = app.get("/answered", headers=auth(user))
+    cells = BeautifulSoup(page.body, "html.parser").select("tbody td")
+    assert cells[2].text.strip() == ""

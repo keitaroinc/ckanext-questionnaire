@@ -36,7 +36,7 @@
                     {{ option }}<br>
                     {% endfor %}
                 {% else %}
-                    {{ answ.answer_text }}
+                    {{ answ.answer_text or "" }}
                 {% endif %}
                 </td>
                 <td>{{ h.render_datetime(answ.date_answered, with_hours=True) }}</td>
