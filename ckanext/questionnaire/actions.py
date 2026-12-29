@@ -93,7 +93,7 @@ def question_update(context, data_dict):
     if not question:
         raise toolkit.ObjectNotFound('Question Not Found')
 
-    if question_text and question_text not in question.question_text:
+    if question_text and question_text != question.question_text:
         question.question_text = question_text
         for_update = True
 
@@ -109,7 +109,7 @@ def question_update(context, data_dict):
             if ckanext_helpers.is_valid_uuid(key):
                 # field to update
                 q_option = QuestionOption.get_by_id(key)
-                if q_option and value not in q_option.answer_text:
+                if q_option and value and value != q_option.answer_text:
                     q_option.answer_text = value
                     session.add(q_option)
                     for_update = True

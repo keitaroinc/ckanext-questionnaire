@@ -159,3 +159,31 @@ class TestOptions:
             options()["Red"]: "Red", "question-option": sent})
 
         assert set(options()) == saved
+
+
+class TestEdit:
+
+    @pytest.mark.parametrize("text", ["Favourite", "Favourite colour?!", "New"])
+    def test_question_text(self, app, sysadmin, add_question, text):
+        """The text was "Favourite colour?"."""
+        edit(app, sysadmin, add_question(), **{"question-text": text})
+
+        assert question().question_text == text
+
+    @pytest.mark.parametrize("text", ["Red", "Very Dark Red", "Blue"])
+    def test_option(self, app, sysadmin, add_question, text):
+        question_id = add_question("select_many", ["Dark Red"])
+        option_id = options()["Dark Red"]
+
+        edit(app, sysadmin, question_id, **{option_id: text})
+
+        assert options() == {text: option_id}
+
+    def test_empty_fields_change_nothing(self, app, sysadmin, add_question):
+        question_id = add_question("select_many", ["Red"])
+
+        edit(app, sysadmin, question_id, **{
+            "question-text": "", options()["Red"]: ""})
+
+        assert question().question_text == "Favourite colour?"
+        assert set(options()) == {"Red"}
