@@ -142,7 +142,13 @@ def answered_question(context, data_dict):
     if not userobj:
         raise NotFound(toolkit._('User not found'))
 
-    answered = Answer.get(answered_id) or Answer.get(userobj.id)
+    if answered_id:
+        answer = Answer.get_by_id(answered_id)
+        if not answer:
+            raise NotFound(toolkit._('Answer not found'))
+        answered = [answer]
+    else:
+        answered = Answer.get(userobj.id)
     if not answered:
         return
 
@@ -172,9 +178,9 @@ def answered_question_update(context, data_dict):
     updated_answer = data_dict.get("updated_answer")
     answered_id = data_dict.get("answered_id")
 
-    answered = Answer.get(answered_id)
-    if isinstance(answered, list):
-        answered = answered[0]
+    answered = Answer.get_by_id(answered_id)
+    if not answered:
+        raise NotFound(toolkit._("Answer not found"))
 
     if userobj.id != answered.user_id:
         raise NotAuthorized("Unauthorized to edit question")

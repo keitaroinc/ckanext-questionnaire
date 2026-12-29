@@ -3,6 +3,7 @@ import csv
 import ckan.model as model
 
 from ckan.common import g
+from ckan.plugins import toolkit
 
 from ckanext.questionnaire.model import Answer, Question, QuestionOption
 
@@ -73,6 +74,8 @@ def _validate(data):
 
     for key, value in data.items():
         question = model.Session.query(Question).get(key)
+        if not question:
+            raise toolkit.ObjectNotFound('Question not found')
         if question.mandatory and not value:
             return data, 'Missing value'
 

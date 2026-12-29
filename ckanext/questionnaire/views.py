@@ -133,6 +133,8 @@ class AnswersView(MethodView):
                 h.flash_error(errors["message"])
                 return toolkit.redirect_to("questionnaire.answered")
             return self.get([errors.get("message")])
+        except NotFound:
+            return toolkit.abort(404, toolkit._("Question not found"))
 
         return toolkit.redirect_to("questionnaire.answered")
 
@@ -155,6 +157,8 @@ class EditQuestionView(MethodView):
         self._prepare()
 
         question = model.Session.query(Question).get(question_id)
+        if not question:
+            return toolkit.abort(404, toolkit._("Question not found"))
         q_options = QuestionOption.get(question_id)
         qrequire = ckanext_helpers.get_question_require()
         extra_vars = {
@@ -175,6 +179,8 @@ class EditQuestionView(MethodView):
 
         try:
             toolkit.get_action("question_update")(context, data_dict)
+        except NotFound:
+            return toolkit.abort(404, toolkit._("Question not found"))
         except:
             # TODO
             pass
@@ -317,6 +323,9 @@ def delete(question_id):
         toolkit.check_access("question_delete", context, {"id": question_id})
     except NotAuthorized:
         return toolkit.abort(404, toolkit._(not_found_message))
+
+    if not Question.get(question_id):
+        return toolkit.abort(404, toolkit._("Question not found"))
 
     if toolkit.request.method == "POST":
         model.Session.query(QuestionOption).filter(

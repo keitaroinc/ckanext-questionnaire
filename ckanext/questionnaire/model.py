@@ -88,6 +88,12 @@ class Answer(DomainObject):
                                 cls.id == user_reference))
         return query.all()
 
+    @classmethod
+    def get_by_id(cls, answer_id):
+        query = Session.query(cls).autoflush(False)
+        query = query.filter(cls.id == answer_id)
+        return query.first()
+
 
 mapper(Question, question_table, properties={})
 mapper(QuestionOption, question_option_table, properties={'question': relationship (Question)})
