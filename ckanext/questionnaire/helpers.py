@@ -29,7 +29,7 @@ def get_question_require():
             {'text': 'No',
             'value': False },
             ]
-    name='question-requred'
+    name='question-required'
     label='Question required'
     id='field-question-required'
 

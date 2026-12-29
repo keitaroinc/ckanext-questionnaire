@@ -25,7 +25,7 @@ def question_create(context, data):
 
     question.question_text = data.get("question-text")
     question.question_type = data.get("question-type")
-    question.mandatory = data.get('question-required')
+    question.mandatory = asbool(data.get('question-required', True))
 
     session.add(question)
     if not data.get('question-option'):
