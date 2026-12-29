@@ -6,16 +6,12 @@
 <li class="active">{% link_for _('Answered'), named_route='questionnaire.answered' %}</li>
 {% endblock %}
 
-{% block secondary%}
-{% endblock %}
-
-{{ super() }}
 {% block primary_content_inner %}
 
 {% if answered %}
 <div class="table-responsive">
     <h2 class="fs-2 text"> {{ _("Your answered questions") }} </h2>
-    <table class="table table-hover table-condensed">
+    <table class="table table-hover table-sm">
         <thead>
             <tr>
                 <th>{{ _("Question text") }}</th>

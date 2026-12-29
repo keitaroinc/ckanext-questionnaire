@@ -12,17 +12,19 @@
 {% block primary %}
 
 {% block content_primary_nav %}
-<ul class="nav nav-tabs">
-  {% block dashboard_nav_links %}
-    {{ h.build_nav_icon('questionnaire.add_questions', _('Add Questions'), icon='question-circle') }}
-    {{ h.build_nav_icon('questionnaire.question_list', _('All Questions'), icon='list') }}
-  {% endblock dashboard_nav_links %}
-</ul>
+<header class="module-content page-header mt-0">
+  <ul class="nav nav-tabs">
+    {% block dashboard_nav_links %}
+      {{ h.build_nav_icon('questionnaire.add_questions', _('Add Questions'), icon='question-circle') }}
+      {{ h.build_nav_icon('questionnaire.question_list', _('All Questions'), icon='list') }}
+    {% endblock dashboard_nav_links %}
+  </ul>
+</header>
 {% endblock %}
     
 <div class="table-responsive">
     <h2 class="fs-2 text"> {{ _("All Questions") }} </h2>
-    <table class="table table-hover table-condensed">
+    <table class="table table-hover table-sm">
         <thead>
             <tr>
                 <th>{{ _("Name") }}</th>
