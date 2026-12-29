@@ -24,6 +24,7 @@
 
 
 <form id="question_add_form" method="post">
+  {{ h.csrf_input() }}
   <div class="input_fields_wrap">
     {{ form.select(vars_type.name, id=vars_type.id, label=vars_type.label, options=vars_type.types ) }}
     {{ form.select(vars_qrequired.name, id=vars_qrequired.id, label=vars_qrequired.label, options=vars_qrequired.types ) }}

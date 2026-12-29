@@ -20,6 +20,7 @@
   {% endif %}
 
   <form id="answers_add_form" method="POST">
+    {{ h.csrf_input() }}
 
 {% for question in q_list %}
 
