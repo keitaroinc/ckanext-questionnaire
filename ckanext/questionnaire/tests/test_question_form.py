@@ -187,3 +187,29 @@ class TestEdit:
 
         assert question().question_text == "Favourite colour?"
         assert set(options()) == {"Red"}
+
+
+class TestFormButtons:
+
+    def test_hidden_until_a_select_type_is_chosen(self, app, sysadmin):
+        """repeater.js shows and hides the fields with this class."""
+        page = BeautifulSoup(app.get(
+            "/add_questions", headers=auth(sysadmin)).body, "html.parser")
+
+        fields = page.select("#question_add_form .question_options")
+        assert [field.name for field in fields] == ["div", "button"]
+        assert fields[0].select_one("[name=question-option]")
+        assert all("d-none" in field["class"] for field in fields)
+
+    def test_enter_submits_the_form(self, app, sysadmin, add_question):
+        """Enter in a text field presses the first submit button."""
+        question_id = add_question("select_many", ["Red"])
+
+        for url, form, text in (
+                ("/add_questions", "#question_add_form", "Add Question"),
+                (f"/{question_id}/edit", "#question_edit_form",
+                 "Update Question")):
+            page = BeautifulSoup(
+                app.get(url, headers=auth(sysadmin)).body, "html.parser")
+            button = page.select_one(f"{form} button:not([type=button])")
+            assert button.text.strip() == text
