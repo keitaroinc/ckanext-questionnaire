@@ -1,12 +1,11 @@
 import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
 
-# from ckan.views.user import _get_repoze_handler
 import ckanext.questionnaire.cli as cli
 import ckanext.questionnaire.actions as actions
 import ckanext.questionnaire.auth as auth
 import ckanext.questionnaire.helpers as helpers
-from ckanext.questionnaire.views import questionnaire, custom_login
+from ckanext.questionnaire.views import questionnaire
 
 
 class QuestionnairePlugin(plugins.SingletonPlugin):
@@ -14,14 +13,8 @@ class QuestionnairePlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.ITemplateHelpers)
     plugins.implements(plugins.IBlueprint)
     plugins.implements(plugins.IClick)
-    plugins.implements(plugins.IAuthenticator, inherit=True)
     plugins.implements(plugins.IActions)
     plugins.implements(plugins.IAuthFunctions)
-
-    # IAuthenticator
-    def login(self):
-        return custom_login()
-
 
     # IConfigurer
 

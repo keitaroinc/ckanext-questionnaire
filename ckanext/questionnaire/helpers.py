@@ -92,11 +92,16 @@ def _validate(data):
     return data, {}
 
 
-def has_unanswered_questions(answered):
-    all_questions = model.Session.query(Question).all()
-    if len(all_questions) > len(answered):
-        return True
-    return False
+def open_questions(user_id):
+    """The required questions that the user still has to answer.
+
+    A select question without options can't be answered at all.
+    """
+    answered = [answer.question_id for answer in Answer.get(user_id)]
+    return [question for question in model.Session.query(Question)
+            if question.mandatory and question.id not in answered
+            and (question.question_type == "text"
+                 or QuestionOption.get(question.id))]
 
 
 def selected_options(question_id, answer_text):

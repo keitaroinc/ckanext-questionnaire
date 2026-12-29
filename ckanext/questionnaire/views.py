@@ -6,16 +6,13 @@ import ckan.logic as logic
 import ckan.plugins.toolkit as toolkit
 import ckan.lib.navl.dictization_functions as dict_fns
 
-from ckan.common import _, g, request,  current_user, login_user
+from ckan.common import g, request, current_user
 
 import ckanext.questionnaire.helpers as ckanext_helpers
 
 from ckanext.questionnaire.model import Question, QuestionOption, Answer
 from ckanext.questionnaire.answers_blueprint import download_answers
 
-import ckan.lib.authenticator as authenticator
-import ckan.lib.base as base
-from ckan.views.user import next_page_or_default, rotate_token
 from ckan.lib.helpers import helper_functions as h
 
 clean_dict = logic.clean_dict
@@ -120,13 +117,8 @@ class AnswersView(MethodView):
         )
 
         # Browsers send nothing for a question without a ticked checkbox.
-        # A select question without options can't be answered at all.
-        questions = model.Session.query(Question).all()
-        for question in ckanext_helpers.check_and_delete_answered(questions):
-            if question.mandatory and (
-                    question.question_type == "text"
-                    or QuestionOption.get(question.id)):
-                form_data.setdefault(question.id, "")
+        for question in ckanext_helpers.open_questions(g.userobj.id):
+            form_data.setdefault(question.id, "")
 
         try:
             toolkit.get_action("answer_create")(context, form_data)
@@ -191,47 +183,20 @@ class EditQuestionView(MethodView):
         return toolkit.redirect_to("questionnaire.question_list")
 
 
-def custom_login():
+@questionnaire.after_app_request
+def ask_after_login(response):
+    """Send users with open required questions to the answers page.
 
-    extra_vars: dict[str, Any] = {}
-
-    if current_user.is_authenticated:
-        return base.render("user/logout_first.html", extra_vars)
-
-    if request.method == "POST":
-        username_or_email = request.form.get("login")
-        password = request.form.get("password")
-        _remember = request.form.get("remember")
-
-        identity = {
-            u"login": username_or_email,
-            u"password": password
-        }
-
-        user_obj = authenticator.ckan_authenticator(identity)
-
-        if user_obj:
-            answered = Answer.get(user_obj.id)
-            if user_obj.sysadmin or not ckanext_helpers.has_unanswered_questions(answered):
-                next = request.args.get('next', request.args.get('came_from'))
-            else:
-                next = "/answers"
-            if _remember:
-                from datetime import timedelta
-                duration_time = timedelta(milliseconds=int(_remember))
-                login_user(user_obj, remember=True, duration=duration_time)
-                rotate_token()
-                return next_page_or_default(next)
-            else:
-                login_user(user_obj)
-                rotate_token()
-                return next_page_or_default(next)
-        else:
-            err = _(u"Login failed. Bad username or password.")
-            h.flash_error(err)
-            return base.render("user/login.html", extra_vars)
-
-    return base.render("user/login.html", extra_vars)
+    This runs after the login view, whether it's CKAN's or another plugin's.
+    The path has no language or ckan.root_path in it.
+    """
+    if (request.path == "/user/login" and request.method == "POST"
+            and response.status_code == 302
+            and current_user.is_authenticated
+            and not current_user.sysadmin
+            and ckanext_helpers.open_questions(current_user.id)):
+        response.location = h.url_for("questionnaire.answers")
+    return response
 
 
 def question_list():
