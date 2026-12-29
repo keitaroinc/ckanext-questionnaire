@@ -15,6 +15,8 @@ NotAuthorized = toolkit.NotAuthorized
 
 def question_create(context, data):
 
+    toolkit.check_access('question_create', context, data)
+
     session = context.get('session')
     question = Question()
 
@@ -61,6 +63,8 @@ def answer_create(context, data):
 
 
 def question_update(context, data_dict):
+
+    toolkit.check_access('question_edit', context, data_dict)
 
     model = context.get("model")
     session = context.get("session")

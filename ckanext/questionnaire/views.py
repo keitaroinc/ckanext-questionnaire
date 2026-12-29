@@ -292,6 +292,17 @@ def answered_edit(answered_id):
 
 
 def delete(question_id):
+    context = {
+        "model": model,
+        "session": model.Session,
+        "user": g.user,
+        "auth_user_obj": g.userobj,
+    }
+
+    try:
+        toolkit.check_access("question_delete", context, {"id": question_id})
+    except NotAuthorized:
+        return toolkit.abort(404, toolkit._(not_found_message))
 
     if toolkit.request.method == "POST":
         model.Session.query(QuestionOption).filter(

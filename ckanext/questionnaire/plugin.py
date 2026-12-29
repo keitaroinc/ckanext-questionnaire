@@ -47,6 +47,7 @@ class QuestionnairePlugin(plugins.SingletonPlugin):
             "answer_create": auth.answer_create,
             "question_create": auth.question_create,
             "question_edit": auth.question_edit,
+            "question_delete": auth.question_delete,
             "question_list": auth.question_list
         }
 

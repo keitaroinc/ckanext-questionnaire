@@ -12,6 +12,10 @@ def question_edit(context, data_dict):
     return {'success': False}
 
 
+def question_delete(context, data_dict):
+    return {'success': False}
+
+
 def question_create(context, data_dict):
     return {'success': False}
 
