@@ -7,10 +7,6 @@
   <li class="active">{% link_for _('Answers'), named_route='questionnaire.answers' %}</li>
   {% endblock %}
 
-  {% block secondary%}
-  {% endblock %}
-
-{{ super() }}
 {% block primary_content_inner %}
   {% if q_list %}
   <h2>Please answer the following questions</h2>
@@ -20,6 +16,7 @@
   {% endif %}
 
   <form id="answers_add_form" method="POST">
+    {{ h.csrf_input() }}
 
 {% for question in q_list %}
 
@@ -28,7 +25,7 @@
   {% endif %}
 
   {% if question.question_type=="select_one" %}
-    <label class="control-label" id="{{ question.id }}" name="{{ question.question_id }}">{{ question.question_text }}</label>
+    <label class="form-label" id="{{ question.id }}" name="{{ question.question_id }}">{{ question.question_text }}</label>
     <select id="question.id" class="form-control" name="{{ question.id }}">
     {%for q_option in q_option_list %}
       {% if question.id == q_option.question_id %}
@@ -40,7 +37,7 @@
    {% endif %}
 
    {% if question.question_type=="select_many" %}
-    <label class="control-label" id="{{ question.id }}" name="{{ question.question_text }}">{{ question.question_text }}</label></br>
+    <label class="form-label" id="{{ question.id }}" name="{{ question.question_text }}">{{ question.question_text }}</label></br>
       {% for q_option in q_option_list %}     
         {% if question.id == q_option.question_id %}
         <input type="checkbox" id='{{ q_option.id }}' name="{{ question.id }}" value="{{ q_option.answer_text }}">

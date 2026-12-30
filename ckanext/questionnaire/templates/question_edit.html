@@ -14,6 +14,7 @@
 
 {% block primary %}
 <form id="question_edit_form" method="post">
+    {{ h.csrf_input() }}
     <div class="input_fields_wrap">
         {{ form.input(name="question-text", value=question.question_text, label="Edit Question text" ) }}
         {{ form.select(name="question-type", selected=question.mandatory, options=qrequire.types, label="Edit Question required" ) }}

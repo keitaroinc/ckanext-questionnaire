@@ -14,8 +14,9 @@ Compatibility with core CKAN versions:
 | 2.9             | Yes           |
 | 2.10            | Yes           |
 | 2.11            | Yes           |
+| 2.12            | Yes           |
 
-For CKAN 2.9 use tag V1.2
+For CKAN 2.9 use tag v1.2
 
 ## Screenshots
 
@@ -88,10 +89,9 @@ ckan -c /path/to/ini/file questionnaire delete-db
 
 ## Config settings
 
-When logging in the user is redirected to the Questions page available on the User Dashboard page.
-You need to add the following setting in your ckan.ini file:
+This extension has no config settings.
 
-	route_after_login = "user.me"
+After logging in, users who still have to answer required questions are redirected to the Questions page of their dashboard. This doesn't apply to sysadmins.
 
 
 ## Developer installation
